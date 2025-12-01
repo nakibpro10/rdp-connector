@@ -1,0 +1,17 @@
+{
+  "name": "rdp-connector",
+  "version": "1.0.0",
+  "description": "GitHub RDP Workflow Trigger App",
+  "main": "functions/api.js",
+  "scripts": {
+    "start": "node functions/api.js",
+    "build": "echo 'No build required'"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.10",
+    "axios": "^1.7.2"
+  },
+  "engines": {
+    "node": ">=14"
+  }
+}

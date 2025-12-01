@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RDP Connector</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; background: #f0f0f0; }
+    form { background: white; padding: 30px; border-radius: 10px; display: inline-block; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    input { width: 300px; padding: 10px; margin: 10px 0; display: block; border: 1px solid #ccc; border-radius: 5px; }
+    button { padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer; border-radius: 5px; }
+    button:hover { background: #0056b3; }
+    #status { margin-top: 20px; font-weight: bold; color: #333; }
+    #details { margin-top: 30px; padding: 20px; background: #d4edda; border-radius: 10px; max-width: 400px; margin: 30px auto; }
+  </style>
+</head>
+<body>
+  <h1>GitHub RDP Runner</h1>
+  <form id="rdpForm">
+    <input type="text" id="token" placeholder="GitHub Token (PAT)" required>
+    <input type="text" id="owner" placeholder="GitHub Owner (username)" required>
+    <input type="text" id="repo" placeholder="GitHub Repo Name" required>
+    <button type="submit">Start RDP Server</button>
+  </form>
+  <div id="status">Status: Ready</div>
+  <div id="details"></div>
+
+  <script>
+    document.getElementById('rdpForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = document.getElementById('token').value.trim();
+      const owner = document.getElementById('owner').value.trim();
+      const repo = document.getElementById('repo').value.trim();
+      const statusDiv = document.getElementById('status');
+      const detailsDiv = document.getElementById('details');
+
+      statusDiv.innerHTML = 'Triggering workflow...';
+      detailsDiv.innerHTML = '';
+
+      try {
+        const triggerRes = await fetch('/api/trigger', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, owner, repo })
+        });
+        if (!triggerRes.ok) throw new Error('Trigger failed');
+
+        statusDiv.innerHTML = 'Workflow running... Polling for details (every 10 seconds)...';
+
+        const interval = setInterval(async () => {
+          const detailsRes = await fetch('/api/details', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token, owner, repo })
+          });
+          const data = await detailsRes.json();
+
+          if (data.ip) {
+            detailsDiv.innerHTML = `
+              <h3>Success! RDP Ready</h3>
+              <strong>Address:</strong> ${data.ip}<br>
+              <strong>Username:</strong> ${data.username}<br>
+              <strong>Password:</strong> ${data.password}
+            `;
+            statusDiv.innerHTML = 'Complete!';
+            clearInterval(interval);
+          }
+        }, 10000);
+      } catch (err) {
+        statusDiv.innerHTML = 'Error: ' + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
